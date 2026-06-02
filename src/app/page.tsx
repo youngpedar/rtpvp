@@ -56,6 +56,10 @@ interface ProtocolStats {
   inspectionEvents: number
   bypassedBlocks: number
   currentRegion?: string
+  encryptionEnabled: boolean
+  activeConnections: number
+  bytesEncrypted: number
+  authenticated?: boolean
 }
 
 interface Region {
@@ -90,7 +94,11 @@ export default function Home() {
     firewallBlocks: 0,
     inspectionEvents: 0,
     bypassedBlocks: 0,
-    currentRegion: 'custom'
+    currentRegion: 'custom',
+    encryptionEnabled: false,
+    activeConnections: 0,
+    bytesEncrypted: 0,
+    authenticated: false
   })
   
   // Track history for charts (keep last 60 points)
@@ -120,7 +128,6 @@ export default function Home() {
       socketRef.current = new WebSocket('/?XTransformPort=3003')
 
       socketRef.current.onopen = () => {
-        setConnected(true)
         addPacketLog({
           id: Date.now().toString(),
           type: 'sent',
@@ -137,7 +144,7 @@ export default function Home() {
           const data = JSON.parse(event.data)
           
           if (data.type === 'stats') {
-            setStats(data.stats)
+            setStats(prev => ({ ...prev, ...data.stats }))
             
             // Update sliders when region preset changes
             if (data.stats.currentRegion && data.stats.currentRegion !== selectedRegion) {
@@ -157,7 +164,6 @@ export default function Home() {
                 rtt: data.stats.currentRTT,
                 throughput: data.stats.throughput
               }]
-              // Keep only last 60 data points
               return newHistory.slice(-60)
             })
           } else if (data.type === 'packet') {
@@ -166,6 +172,24 @@ export default function Home() {
             console.log('Received message:', data.message)
           } else if (data.type === 'regions') {
             setRegions(data.regions)
+          } else if (data.challenge) {
+            // Handle auth challenge
+            const token = 'default-auth-token-change-in-production'
+            socketRef.current?.send(JSON.stringify({
+              type: 'auth',
+              token
+            }))
+          } else if (data.type === 'auth-response') {
+            if (data.authenticated) {
+              setConnected(true)
+              setStats(prev => ({ ...prev, authenticated: true }))
+              console.log('✓ Authenticated successfully')
+            } else {
+              console.error('✗ Authentication failed')
+              disconnect()
+            }
+          } else if (data.type === 'error') {
+            console.error('Server error:', data.message)
           }
         } catch (e) {
           console.error('Failed to parse WebSocket message:', e)
@@ -174,6 +198,7 @@ export default function Home() {
 
       socketRef.current.onclose = () => {
         setConnected(false)
+        setStats(prev => ({ ...prev, authenticated: false }))
       }
 
       socketRef.current.onerror = (error) => {
@@ -278,7 +303,7 @@ export default function Home() {
                   Resilient Transport Protocol
                 </h1>
                 <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Adaptive communication for connectivity-challenged environments
+                  Production-grade resilient communication with security features
                 </p>
               </div>
             </div>
@@ -692,6 +717,43 @@ export default function Home() {
                     {connected ? 'Established' : 'Closed'}
                   </Badge>
                 </div>
+                <div className="flex items-center justify-between p-3 bg-indigo-50 dark:bg-indigo-900/20 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <Shield className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                    <span className="text-sm font-medium">Encryption</span>
+                  </div>
+                  <Badge variant={stats.encryptionEnabled ? "default" : "secondary"}>
+                    {stats.encryptionEnabled ? 'AES-256-GCM' : 'Disabled'}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span className="text-sm font-medium">Authentication</span>
+                  </div>
+                  <Badge variant={stats.authenticated ? "default" : "destructive"}>
+                    {stats.authenticated ? 'Verified' : 'Not Authenticated'}
+                  </Badge>
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between p-3 bg-violet-50 dark:bg-violet-900/20 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <Activity className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+                    <span className="text-sm font-medium">Bytes Encrypted</span>
+                  </div>
+                  <Badge variant="secondary">
+                    {(stats.bytesEncrypted / 1024).toFixed(1)} KB
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <Wifi className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <span className="text-sm font-medium">Active Connections</span>
+                  </div>
+                  <Badge variant="outline">
+                    {stats.activeConnections}
+                  </Badge>
+                </div>
                 <Separator />
                 <div className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
                   <div className="flex items-center gap-2">
@@ -804,14 +866,13 @@ export default function Home() {
               </div>
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-slate-50 mb-1">
-                  Resilient Transport Protocol with Geo-Firewall Simulation
+                  Production-Grade Resilient Transport
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400">
-                  This demonstration implements a custom transport layer protocol designed for connectivity-challenged environments with geolocation-aware firewall simulation.
-                  Features include TCP-like reliability (sequence numbers, acknowledgments, retransmissions), adaptive timeout management,
-                  traffic normalization for stealth, and intelligent backoff algorithms. Select regional presets to simulate real-world network conditions
-                  and observe how stealth mode helps bypass geo-firewalls. Adjust network conditions to test resilience
-                  and observe how the protocol adapts to packet loss, delays, and jitter.
+                  This system provides enterprise-grade resilient communication with AES-256-GCM encryption, token-based authentication, and geo-firewall simulation capabilities.
+                  Features include TCP-like reliability, adaptive timeout management, traffic normalization, and intelligent backoff algorithms.
+                  Select regional presets to simulate real-world network conditions and observe how encryption and stealth mode work together to bypass geo-firewalls.
+                  Deploy with proper security configuration following the production guide.
                 </p>
               </div>
             </div>
@@ -823,7 +884,7 @@ export default function Home() {
       <footer className="border-t bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm mt-auto">
         <div className="container mx-auto px-4 py-4">
           <p className="text-center text-sm text-slate-500 dark:text-slate-400">
-            Resilient Transport Protocol Demo • Educational & Research Use Only
+            Resilient Transport Protocol • Production Edition v2.0
           </p>
         </div>
       </footer>
