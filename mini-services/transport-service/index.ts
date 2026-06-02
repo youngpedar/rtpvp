@@ -1,5 +1,6 @@
 import { createServer } from 'http'
 import { Server } from 'socket.io'
+import express from 'express'
 import { createCipheriv, createDecipheriv, randomBytes, scryptSync, timingSafeEqual } from 'crypto'
 
 // ============== Cryptographic Security ==============
@@ -791,7 +792,31 @@ class ResilientTransport {
 
 // ============== Server Setup ==============
 
-const httpServer = createServer()
+const app = express()
+app.use(express.json())
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.json({ status: 'healthy', service: 'resilient-transport' })
+})
+
+// Status endpoint
+app.get('/status', (req, res) => {
+  res.json({
+    status: 'running',
+    service: 'resilient-transport',
+    version: '2.0.0',
+    features: {
+      encryption: true,
+      authentication: true,
+      geoFirewall: true,
+      stealthMode: true,
+      adaptiveTiming: true
+    }
+  })
+})
+
+const httpServer = createServer(app)
 const io = new Server(httpServer, {
   path: '/',
   cors: {
