@@ -54,7 +54,6 @@ server.log
 /skills/
 
 # Backend services not needed for deployment
-/mini-services/
 /examples/
 /download/
 /upload/
