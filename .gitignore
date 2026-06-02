@@ -52,3 +52,13 @@ prompt
 server.log
 # Skills directory
 /skills/
+
+# Backend services not needed for deployment
+/mini-services/
+/examples/
+/download/
+/upload/
+
+# Development files
+worklog.md
+PRODUCTION_GUIDE.md
