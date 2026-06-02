@@ -1,141 +1,230 @@
-# 🚀 Welcome to Z.ai Code Scaffold
+# RTPVP - Resilient Transport Protocol Visualization Platform
 
-A modern, production-ready web application scaffold powered by cutting-edge technologies, designed to accelerate your development with [Z.ai](https://chat.z.ai)'s AI-powered coding assistance.
+Production-grade resilient communication protocol with advanced security features and network simulation capabilities.
 
-## ✨ Technology Stack
+## 🎯 Features
 
-This scaffold provides a robust foundation built with:
+### 🔐 Security
+- **AES-256-GCM Encryption** with per-packet IVs
+- **Token-based Authentication** with timing-safe verification
+- **Keep-alive Heartbeats** for connection management
+- **Secure Connection Lifecycle** handling
 
-### 🎯 Core Framework
-- **⚡ Next.js 16** - The React framework for production with App Router
-- **📘 TypeScript 5** - Type-safe JavaScript for better developer experience
-- **🎨 Tailwind CSS 4** - Utility-first CSS framework for rapid UI development
+### 🌐 Geo-Firewall Simulation
+- **10 Regional Network Presets** with realistic conditions
+- **Deep Packet Inspection (DPI)** simulation
+- **Firewall Bypass** capabilities (60-90% with encryption)
+- **Regional Blocking** based on firewall strictness
 
-### 🧩 UI Components & Styling
-- **🧩 shadcn/ui** - High-quality, accessible components built on Radix UI
-- **🎯 Lucide React** - Beautiful & consistent icon library
-- **🌈 Framer Motion** - Production-ready motion library for React
-- **🎨 Next Themes** - Perfect dark mode in 2 lines of code
+### 📊 Real-Time Monitoring
+- **Live Packet Statistics** and visualization
+- **Performance Charts** (RTT, throughput)
+- **Packet Flow Logging** with detailed information
+- **Connection Status** monitoring
 
-### 📋 Forms & Validation
-- **🎣 React Hook Form** - Performant forms with easy validation
-- **✅ Zod** - TypeScript-first schema validation
+### 🎯 TCP-like Reliability
+- **Sequence Numbers** and ACKs
+- **Automatic Retransmissions**
+- **Congestion Control** (slow start, avoidance, fast recovery)
+- **Adaptive Timeout Management**
 
-### 🔄 State Management & Data Fetching
-- **🐻 Zustand** - Simple, scalable state management
-- **🔄 TanStack Query** - Powerful data synchronization for React
-- **🌐 Fetch** - Promise-based HTTP request
+### 🛡️ Stealth Mode
+- **Traffic Normalization** (common packet sizes)
+- **Adaptive Timing** based on network conditions
+- **Quiet Mode** for reduced transmission rate
 
-### 🗄️ Database & Backend
-- **🗄️ Prisma** - Next-generation TypeScript ORM
-- **🔐 NextAuth.js** - Complete open-source authentication solution
+## 🏗️ Architecture
 
-### 🎨 Advanced UI Features
-- **📊 TanStack Table** - Headless UI for building tables and datagrids
-- **🖱️ DND Kit** - Modern drag and drop toolkit for React
-- **📊 Recharts** - Redefined chart library built with React and D3
-- **🖼️ Sharp** - High performance image processing
+### Frontend
+- **Next.js 16** with App Router
+- **TypeScript 5** for type safety
+- **Tailwind CSS 4** for styling
+- **shadcn/ui** components
+- **Real-time charts** with Canvas API
 
-### 🌍 Internationalization & Utilities
-- **🌍 Next Intl** - Internationalization library for Next.js
-- **📅 Date-fns** - Modern JavaScript date utility library
-- **🪝 ReactUse** - Collection of essential React hooks for modern development
-
-## 🎯 Why This Scaffold?
-
-- **🏎️ Fast Development** - Pre-configured tooling and best practices
-- **🎨 Beautiful UI** - Complete shadcn/ui component library with advanced interactions
-- **🔒 Type Safety** - Full TypeScript configuration with Zod validation
-- **📱 Responsive** - Mobile-first design principles with smooth animations
-- **🗄️ Database Ready** - Prisma ORM configured for rapid backend development
-- **🔐 Auth Included** - NextAuth.js for secure authentication flows
-- **📊 Data Visualization** - Charts, tables, and drag-and-drop functionality
-- **🌍 i18n Ready** - Multi-language support with Next Intl
-- **🚀 Production Ready** - Optimized build and deployment settings
-- **🤖 AI-Friendly** - Structured codebase perfect for AI assistance
+### Backend
+- **Bun** runtime for performance
+- **Socket.io** for WebSocket communication
+- **Express** for HTTP endpoints
+- **Node.js Crypto** for encryption
 
 ## 🚀 Quick Start
+
+### Prerequisites
+- Bun or Node.js 18+
+- WebSocket-enabled browser
+
+### Installation
 
 ```bash
 # Install dependencies
 bun install
 
-# Start development server
+# Start frontend development server
 bun run dev
+```
 
-# Build for production
+Frontend runs on: **http://localhost:3000**
+
+### Backend Service
+
+```bash
+cd mini-services/transport-service
+bun install
+bun run dev
+```
+
+Backend runs on: **http://localhost:3003**
+
+## 📦 Deployment
+
+### Frontend Deployment
+
+#### Vercel
+1. Push code to GitHub
+2. Import repository in Vercel
+3. Deploy automatically
+
+#### Netlify
+1. Push code to GitHub
+2. Import repository in Netlify
+3. Deploy automatically
+
+#### Manual
+```bash
 bun run build
-
-# Start production server
 bun start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to see your application running.
+### Backend Deployment
 
-## 🤖 Powered by Z.ai
+Requires WebSocket-supporting hosting:
+- Railway
+- Render
+- Heroku
+- Or any VPS with Node.js
 
-This scaffold is optimized for use with [Z.ai](https://chat.z.ai) - your AI assistant for:
+## 🌍 Regional Presets
 
-- **💻 Code Generation** - Generate components, pages, and features instantly
-- **🎨 UI Development** - Create beautiful interfaces with AI assistance  
-- **🔧 Bug Fixing** - Identify and resolve issues with intelligent suggestions
-- **📝 Documentation** - Auto-generate comprehensive documentation
-- **🚀 Optimization** - Performance improvements and best practices
+- **North America**: High-speed fiber, 2% loss, 50ms delay
+- **Europe**: Well-developed infrastructure, 3% loss, 80ms delay
+- **Asia-Pacific**: Variable quality, 5% loss, 150ms delay
+- **China**: Great Firewall environment, 8% loss, 200ms delay
+- **Russia**: Sovereign internet restrictions, 10% loss, 180ms delay
+- **Middle East**: Regional filtering, 7% loss, 120ms delay
+- **South America**: Developing infrastructure, 6% loss, 140ms delay
+- **Africa**: Limited connectivity, 12% loss, 250ms delay
+- **Iran**: Strict internet filtering, 15% loss, 300ms delay
+- **Custom**: User-defined network conditions
 
-Ready to build something amazing? Start chatting with Z.ai at [chat.z.ai](https://chat.z.ai) and experience the future of AI-powered development!
+## 🔧 Configuration
+
+### Environment Variables
+
+```env
+# Backend (optional)
+ENCRYPTION_KEY=your-secret-key
+AUTH_TOKEN=your-auth-token
+
+# Frontend
+DATABASE_URL="file:./db/custom.db"
+```
+
+## 📊 Metrics Tracked
+
+- Packets sent/received/lost
+- Retransmissions
+- Current & Average RTT
+- Throughput (KB/s)
+- Firewall blocks
+- Inspection events
+- Blocks bypassed
+- Bytes encrypted
+- Active connections
+
+## 🎨 Features Available
+
+### Network Simulation Controls
+- **Packet Loss**: 0-50% adjustable
+- **Network Delay**: 0-1000ms adjustable
+- **Jitter**: 0-200ms adjustable
+
+### Protocol Features
+- **Stealth Mode**: Toggle on/off
+- **Adaptive Timing**: Toggle on/off
+- **Region Selection**: 10 presets
+- **Encryption**: AES-256-GCM
+
+### Visualization
+- **Real-time Packet Flow**: Live logging
+- **Performance Charts**: RTT and throughput over time
+- **Statistics Dashboard**: All metrics at a glance
+- **Protocol Status**: Connection state and features
 
 ## 📁 Project Structure
 
 ```
-src/
-├── app/                 # Next.js App Router pages
-├── components/          # Reusable React components
-│   └── ui/             # shadcn/ui components
-├── hooks/              # Custom React hooks
-└── lib/                # Utility functions and configurations
+├── src/
+│   ├── app/                    # Next.js App Router
+│   │   ├── page.tsx           # Main dashboard
+│   │   └── layout.tsx         # App layout
+│   └── components/
+│       ├── ui/                # shadcn/ui components
+│       └── real-time-chart.tsx # Performance charts
+├── mini-services/
+│   └── transport-service/     # Backend WebSocket service
+│       ├── index.ts          # Main service code
+│       └── package.json      # Backend dependencies
+├── public/                    # Static assets
+├── package.json              # Frontend dependencies
+├── next.config.ts            # Next.js configuration
+└── tsconfig.json             # TypeScript configuration
 ```
 
-## 🎨 Available Features & Components
+## 🔒 Security Features
 
-This scaffold includes a comprehensive set of modern web development tools:
+- Per-packet unique IVs
+- GCM mode for authenticated encryption
+- Timing-safe token comparison
+- Connection lifecycle management
+- Graceful shutdown handling
 
-### 🧩 UI Components (shadcn/ui)
-- **Layout**: Card, Separator, Aspect Ratio, Resizable Panels
-- **Forms**: Input, Textarea, Select, Checkbox, Radio Group, Switch
-- **Feedback**: Alert, Toast (Sonner), Progress, Skeleton
-- **Navigation**: Breadcrumb, Menubar, Navigation Menu, Pagination
-- **Overlay**: Dialog, Sheet, Popover, Tooltip, Hover Card
-- **Data Display**: Badge, Avatar, Calendar
+## 🚦 Usage
 
-### 📊 Advanced Data Features
-- **Tables**: Powerful data tables with sorting, filtering, pagination (TanStack Table)
-- **Charts**: Beautiful visualizations with Recharts
-- **Forms**: Type-safe forms with React Hook Form + Zod validation
+1. **Start Backend Service**
+   ```bash
+   cd mini-services/transport-service
+   bun run dev
+   ```
 
-### 🎨 Interactive Features
-- **Animations**: Smooth micro-interactions with Framer Motion
-- **Drag & Drop**: Modern drag-and-drop functionality with DND Kit
-- **Theme Switching**: Built-in dark/light mode support
+2. **Start Frontend**
+   ```bash
+   bun run dev
+   ```
 
-### 🔐 Backend Integration
-- **Authentication**: Ready-to-use auth flows with NextAuth.js
-- **Database**: Type-safe database operations with Prisma
-- **API Client**: HTTP requests with Fetch + TanStack Query
-- **State Management**: Simple and scalable with Zustand
+3. **Open Dashboard**
+   - Navigate to http://localhost:3000
+   - Click "Connect" to establish WebSocket connection
+   - Select regional preset or configure manually
+   - Send messages to test the protocol
+   - Monitor real-time statistics
 
-### 🌍 Production Features
-- **Internationalization**: Multi-language support with Next Intl
-- **Image Optimization**: Automatic image processing with Sharp
-- **Type Safety**: End-to-end TypeScript with Zod validation
-- **Essential Hooks**: 100+ useful React hooks with ReactUse for common patterns
+## 🎯 Use Cases
 
-## 🤝 Get Started with Z.ai
+- **Testing network resilience** in challenging environments
+- **Simulating geo-blocking** for research
+- **Developing reliable protocols** for lossy networks
+- **Educational purposes** for understanding TCP-like protocols
+- **Performance analysis** of transport layers
 
-1. **Clone this scaffold** to jumpstart your project
-2. **Visit [chat.z.ai](https://chat.z.ai)** to access your AI coding assistant
-3. **Start building** with intelligent code generation and assistance
-4. **Deploy with confidence** using the production-ready setup
+## 📝 License
+
+MIT License
+
+## 🤝 Contributing
+
+Contributions welcome! Please feel free to submit a Pull Request.
 
 ---
 
-Built with ❤️ for the developer community. Supercharged by [Z.ai](https://chat.z.ai) 🚀
+Built with Next.js, Bun, and Socket.io
