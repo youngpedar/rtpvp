@@ -26,7 +26,10 @@ import {
   EyeOff,
   Settings,
   BarChart3,
-  Network
+  Network,
+  Globe,
+  Ban,
+  Search
 } from 'lucide-react'
 
 interface PacketLog {
@@ -49,6 +52,19 @@ interface ProtocolStats {
   throughput: number
   stealthMode: boolean
   adaptiveTiming: boolean
+  firewallBlocks: number
+  inspectionEvents: number
+  bypassedBlocks: number
+  currentRegion?: string
+}
+
+interface Region {
+  id: string
+  packetLoss: number
+  networkDelay: number
+  jitter: number
+  description: string
+  firewallStrictness: 'low' | 'medium' | 'high'
 }
 
 interface StatsHistoryPoint {
@@ -70,11 +86,17 @@ export default function Home() {
     avgRTT: 0,
     throughput: 0,
     stealthMode: false,
-    adaptiveTiming: false
+    adaptiveTiming: false,
+    firewallBlocks: 0,
+    inspectionEvents: 0,
+    bypassedBlocks: 0,
+    currentRegion: 'custom'
   })
   
   // Track history for charts (keep last 60 points)
   const [statsHistory, setStatsHistory] = useState<StatsHistoryPoint[]>([])
+  const [regions, setRegions] = useState<Region[]>([])
+  const [selectedRegion, setSelectedRegion] = useState('custom')
 
   // Network simulation controls
   const [packetLoss, setPacketLoss] = useState([5])
@@ -117,6 +139,17 @@ export default function Home() {
           if (data.type === 'stats') {
             setStats(data.stats)
             
+            // Update sliders when region preset changes
+            if (data.stats.currentRegion && data.stats.currentRegion !== selectedRegion) {
+              setSelectedRegion(data.stats.currentRegion)
+              const region = regions.find(r => r.id === data.stats.currentRegion)
+              if (region) {
+                setPacketLoss([region.packetLoss])
+                setNetworkDelay([region.networkDelay])
+                setJitter([region.jitter])
+              }
+            }
+            
             // Update history for charts
             setStatsHistory(prev => {
               const newHistory = [...prev, {
@@ -131,6 +164,8 @@ export default function Home() {
             addPacketLog(data.packet)
           } else if (data.type === 'message') {
             console.log('Received message:', data.message)
+          } else if (data.type === 'regions') {
+            setRegions(data.regions)
           }
         } catch (e) {
           console.error('Failed to parse WebSocket message:', e)
@@ -155,6 +190,15 @@ export default function Home() {
       socketRef.current = null
     }
     setConnected(false)
+  }
+
+  const selectRegion = (regionId: string) => {
+    if (!socketRef.current) return
+    setSelectedRegion(regionId)
+    socketRef.current.send(JSON.stringify({
+      type: 'region',
+      region: regionId
+    }))
   }
 
   const addPacketLog = (log: PacketLog) => {
@@ -373,6 +417,60 @@ export default function Home() {
               </CardContent>
             </Card>
 
+            {/* Geo-Firewall Simulation */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Globe className="w-5 h-5" />
+                  Geolocation Presets
+                </CardTitle>
+                <CardDescription>
+                  Simulate regional network conditions & firewalls
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <ScrollArea className="h-48 pr-2">
+                  <div className="space-y-2">
+                    {regions.map((region) => (
+                      <button
+                        key={region.id}
+                        onClick={() => selectRegion(region.id)}
+                        disabled={!connected}
+                        className={`w-full p-3 rounded-lg border-2 text-left transition-all ${
+                          selectedRegion === region.id
+                            ? 'border-violet-500 bg-violet-50 dark:bg-violet-900/20'
+                            : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                        } ${!connected ? 'opacity-50 cursor-not-allowed' : ''}`}
+                      >
+                        <div className="flex items-start justify-between mb-1">
+                          <span className="text-sm font-medium capitalize">
+                            {region.id.replace('-', ' ')}
+                          </span>
+                          <Badge 
+                            variant={
+                              region.firewallStrictness === 'high' ? 'destructive' :
+                              region.firewallStrictness === 'medium' ? 'default' : 'secondary'
+                            }
+                            className="text-xs"
+                          >
+                            {region.firewallStrictness}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                          {region.description}
+                        </p>
+                        <div className="flex gap-2 text-xs text-slate-600 dark:text-slate-400">
+                          <span>Loss: {region.packetLoss}%</span>
+                          <span>Delay: {region.networkDelay}ms</span>
+                          <span>Jitter: {region.jitter}ms</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+
             {/* Send Message */}
             <Card>
               <CardHeader>
@@ -561,7 +659,7 @@ export default function Home() {
               </CardContent>
             </Card>
 
-            {/* Protocol Status */}
+            {/* Protocol Status & Firewall */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-lg">
@@ -570,6 +668,12 @@ export default function Home() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
+                <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                  <span className="text-sm font-medium">Current Region</span>
+                  <Badge variant="outline" className="capitalize">
+                    {stats.currentRegion?.replace('-', ' ') || 'custom'}
+                  </Badge>
+                </div>
                 <div className="flex items-center justify-between p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
                   <span className="text-sm font-medium">Stealth Mode</span>
                   <Badge variant={stats.stealthMode ? "default" : "secondary"}>
@@ -586,6 +690,34 @@ export default function Home() {
                   <span className="text-sm font-medium">Connection State</span>
                   <Badge variant={connected ? "default" : "secondary"}>
                     {connected ? 'Established' : 'Closed'}
+                  </Badge>
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <Ban className="w-4 h-4 text-red-600 dark:text-red-400" />
+                    <span className="text-sm font-medium">Firewall Blocks</span>
+                  </div>
+                  <Badge variant="destructive">
+                    {stats.firewallBlocks}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-900/20 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <Search className="w-4 h-4 text-orange-600 dark:text-orange-400" />
+                    <span className="text-sm font-medium">Inspections</span>
+                  </div>
+                  <Badge variant="secondary">
+                    {stats.inspectionEvents}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between p-3 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span className="text-sm font-medium">Blocks Bypassed</span>
+                  </div>
+                  <Badge variant="default">
+                    {stats.bypassedBlocks}
                   </Badge>
                 </div>
               </CardContent>
@@ -672,12 +804,13 @@ export default function Home() {
               </div>
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-slate-50 mb-1">
-                  Resilient Transport Protocol
+                  Resilient Transport Protocol with Geo-Firewall Simulation
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400">
-                  This demonstration implements a custom transport layer protocol designed for connectivity-challenged environments.
+                  This demonstration implements a custom transport layer protocol designed for connectivity-challenged environments with geolocation-aware firewall simulation.
                   Features include TCP-like reliability (sequence numbers, acknowledgments, retransmissions), adaptive timeout management,
-                  traffic normalization for stealth, and intelligent backoff algorithms. Adjust network conditions to test resilience
+                  traffic normalization for stealth, and intelligent backoff algorithms. Select regional presets to simulate real-world network conditions
+                  and observe how stealth mode helps bypass geo-firewalls. Adjust network conditions to test resilience
                   and observe how the protocol adapts to packet loss, delays, and jitter.
                 </p>
               </div>

@@ -23,6 +23,9 @@ interface NetworkConfig {
   jitter: number          // ms
   stealthMode: boolean
   adaptiveTiming: boolean
+  region?: string         // Geographic region
+  geoFirewallActive: boolean
+  firewallInspection: boolean
 }
 
 interface ProtocolStats {
@@ -35,6 +38,10 @@ interface ProtocolStats {
   throughput: number
   stealthMode: boolean
   adaptiveTiming: boolean
+  firewallBlocks: number
+  inspectionEvents: number
+  bypassedBlocks: number
+  currentRegion?: string
 }
 
 interface ConnectionState {
@@ -48,6 +55,87 @@ interface ConnectionState {
   bytesInFlight: number
 }
 
+// ============== Regional Presets ==============
+
+const REGIONAL_PRESETS: Record<string, {
+  packetLoss: number
+  networkDelay: number
+  jitter: number
+  description: string
+  firewallStrictness: 'low' | 'medium' | 'high'
+}> = {
+  'custom': {
+    packetLoss: 5,
+    networkDelay: 100,
+    jitter: 20,
+    description: 'Custom network conditions',
+    firewallStrictness: 'medium'
+  },
+  'north-america': {
+    packetLoss: 2,
+    networkDelay: 50,
+    jitter: 10,
+    description: 'High-speed fiber networks (US/Canada)',
+    firewallStrictness: 'medium'
+  },
+  'europe': {
+    packetLoss: 3,
+    networkDelay: 80,
+    jitter: 15,
+    description: 'Well-developed infrastructure (EU)',
+    firewallStrictness: 'medium'
+  },
+  'asia-pacific': {
+    packetLoss: 5,
+    networkDelay: 150,
+    jitter: 30,
+    description: 'Variable quality (Australia, Japan, Singapore)',
+    firewallStrictness: 'high'
+  },
+  'china': {
+    packetLoss: 8,
+    networkDelay: 200,
+    jitter: 40,
+    description: 'Great Firewall environment',
+    firewallStrictness: 'high'
+  },
+  'russia': {
+    packetLoss: 10,
+    networkDelay: 180,
+    jitter: 50,
+    description: 'Sovereign internet restrictions',
+    firewallStrictness: 'high'
+  },
+  'middle-east': {
+    packetLoss: 7,
+    networkDelay: 120,
+    jitter: 35,
+    description: 'Regional filtering and throttling',
+    firewallStrictness: 'high'
+  },
+  'south-america': {
+    packetLoss: 6,
+    networkDelay: 140,
+    jitter: 40,
+    description: 'Developing infrastructure',
+    firewallStrictness: 'medium'
+  },
+  'africa': {
+    packetLoss: 12,
+    networkDelay: 250,
+    jitter: 60,
+    description: 'Limited connectivity regions',
+    firewallStrictness: 'low'
+  },
+  'iran': {
+    packetLoss: 15,
+    networkDelay: 300,
+    jitter: 80,
+    description: 'Strict internet filtering',
+    firewallStrictness: 'high'
+  }
+}
+
 // ============== Transport Protocol Implementation ==============
 
 class ResilientTransport {
@@ -56,7 +144,10 @@ class ResilientTransport {
     networkDelay: 100,
     jitter: 20,
     stealthMode: false,
-    adaptiveTiming: false
+    adaptiveTiming: false,
+    region: 'custom',
+    geoFirewallActive: false,
+    firewallInspection: false
   }
 
   private stats: ProtocolStats = {
@@ -68,7 +159,11 @@ class ResilientTransport {
     avgRTT: 0,
     throughput: 0,
     stealthMode: false,
-    adaptiveTiming: false
+    adaptiveTiming: false,
+    firewallBlocks: 0,
+    inspectionEvents: 0,
+    bypassedBlocks: 0,
+    currentRegion: 'custom'
   }
 
   private connections = new Map<string, ConnectionState>()
@@ -115,6 +210,98 @@ class ResilientTransport {
 
   getPacketLog() {
     return this.packetLog.slice(-100)
+  }
+
+  // ============== Geolocation & Firewall ==============
+
+  applyRegionPreset(region: string) {
+    const preset = REGIONAL_PRESETS[region]
+    if (!preset) {
+      console.log('Unknown region:', region)
+      return
+    }
+
+    this.config.region = region
+    this.config.packetLoss = preset.packetLoss
+    this.config.networkDelay = preset.networkDelay
+    this.config.jitter = preset.jitter
+    
+    // Auto-enable firewall for strict regions
+    if (preset.firewallStrictness === 'high') {
+      this.config.geoFirewallActive = true
+      this.config.firewallInspection = true
+    }
+
+    this.stats.currentRegion = region
+    console.log(`Applied region preset: ${region}`)
+    console.log('  - Packet Loss:', preset.packetLoss + '%')
+    console.log('  - Delay:', preset.networkDelay + 'ms')
+    console.log('  - Jitter:', preset.jitter + 'ms')
+    console.log('  - Firewall:', preset.firewallStrictness)
+  }
+
+  getRegionPreset(region: string) {
+    return REGIONAL_PRESETS[region] || null
+  }
+
+  getAllRegions() {
+    return Object.keys(REGIONAL_PRESETS).map(key => ({
+      id: key,
+      ...REGIONAL_PRESETS[key]
+    }))
+  }
+
+  private shouldFirewallBlock(packet: TransportPacket): { blocked: boolean; reason?: string } {
+    if (!this.config.geoFirewallActive) {
+      return { blocked: false }
+    }
+
+    const region = this.config.region || 'custom'
+    const preset = REGIONAL_PRESETS[region]
+    
+    if (!preset) return { blocked: false }
+
+    // Stealth mode bypass chance
+    if (this.config.stealthMode) {
+      const bypassChance = preset.firewallStrictness === 'high' ? 0.3 : 0.6
+      if (Math.random() < bypassChance) {
+        this.stats.bypassedBlocks++
+        return { blocked: false }
+      }
+    }
+
+    // Check for suspicious patterns
+    const blockProbability = preset.firewallStrictness === 'high' ? 0.15 : 
+                             preset.firewallStrictness === 'medium' ? 0.05 : 0.01
+
+    if (Math.random() < blockProbability) {
+      this.stats.firewallBlocks++
+      return { 
+        blocked: true,
+        reason: `Geo-firewall block (${region}, strictness: ${preset.firewallStrictness})`
+      }
+    }
+
+    return { blocked: false }
+  }
+
+  private shouldFirewallInspect(): boolean {
+    if (!this.config.firewallInspection) return false
+
+    const region = this.config.region || 'custom'
+    const preset = REGIONAL_PRESETS[region]
+    
+    if (!preset) return false
+
+    const inspectProbability = preset.firewallStrictness === 'high' ? 0.3 : 
+                                preset.firewallStrictness === 'medium' ? 0.1 : 0.02
+
+    if (Math.random() < inspectProbability) {
+      this.stats.inspectionEvents++
+      return true
+    }
+
+    return false
   }
 
   // ============== Connection Management ==============
@@ -277,6 +464,30 @@ class ResilientTransport {
   async sendPacket(socketId: string, packet: TransportPacket, isRetransmission = false) {
     const socket = this.io.sockets.sockets.get(socketId)
     if (!socket) return
+
+    // Check for firewall inspection
+    if (this.shouldFirewallInspect()) {
+      // Add delay for inspection
+      await new Promise(resolve => setTimeout(resolve, 50 + Math.random() * 100))
+      console.log(`⚠️  Packet ${packet.sequence} inspected by firewall`)
+    }
+
+    // Check for geo-firewall blocking
+    const firewallResult = this.shouldFirewallBlock(packet)
+    if (firewallResult.blocked) {
+      this.stats.packetsLost++
+      this.packetLog.push({
+        id: Date.now().toString(),
+        type: 'lost',
+        sequence: packet.sequence,
+        ack: packet.ack,
+        size: packet.size,
+        timestamp: Date.now(),
+        stealth: this.config.stealthMode
+      })
+      console.log(`🚫 Packet ${packet.sequence} blocked by firewall: ${firewallResult.reason}`)
+      return
+    }
 
     // Simulate packet loss
     if (this.shouldDropPacket() && !isRetransmission) {
@@ -446,8 +657,9 @@ io.on('connection', (socket) => {
   // Start retransmission timer
   transport.startRetransmissionTimer(socket.id)
 
-  // Send initial stats
+  // Send initial stats and regions
   socket.emit('stats', { stats: transport.getStats() })
+  socket.emit('regions', { regions: transport.getAllRegions() })
 
   // Handle message from client
   socket.on('message', async (data) => {
@@ -481,6 +693,13 @@ io.on('connection', (socket) => {
   socket.on('config', (data) => {
     console.log('Config update:', data.config)
     transport.updateConfig(data.config)
+    socket.emit('stats', { stats: transport.getStats() })
+  })
+
+  // Handle region preset selection
+  socket.on('region', (data: { region: string }) => {
+    console.log('Region preset selected:', data.region)
+    transport.applyRegionPreset(data.region)
     socket.emit('stats', { stats: transport.getStats() })
   })
 
